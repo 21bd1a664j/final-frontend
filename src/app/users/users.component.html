@@ -1,0 +1,137 @@
+<div class="container mt-4 fade-in-up">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-person-circle me-2"></i>User Management</h2>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" (click)="openAddModal()">
+        <i class="bi bi-plus-lg me-1"></i>Add User
+      </button>
+    </div>
+  </div>
+
+  
+  <div class="card">
+    <div class="card-body">
+      <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading users...</p>
+      </div>
+
+      <div *ngIf="!loading && users.length > 0" class="table-responsive">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>User Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td><strong>{{user.userName}}</strong></td>
+              <td>{{user.email}}</td>
+              <td><span class="badge bg-info">{{user.role}}</span></td>
+              <!-- <td>
+                
+                <span class="badge" 
+                      [ngClass]="{
+                        'badge bg-danger': user.adminRequest == 'Not requested',
+                        'badge bg-info': user.adminRequest == 'Pending',
+                        'badge bg-success': user.adminRequest === 'Promoted'
+                      }">
+                  {{ user.adminRequest || 'Not requested' }}
+                </span>
+              </td> -->
+              <td>
+                <!-- <button *ngIf="user.adminRequest === 'Pending'" 
+                        class="btn btn-sm btn-outline-primary me-1" 
+                        (click)="makeAdmin(user)">
+                  <i class="bi bi-person-check"></i> Make Admin
+                </button> -->
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="editUser(user)" data-bs-toggle="modal" data-bs-target="#userModal">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" [disabled]="(user.userName === 'admin' 
+                && user.role.toLowerCase() === 'admin')"  (click)="deleteUser(user.userId!)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="!loading && users.length === 0" class="text-center py-5">
+        <i class="bi bi-person-circle text-muted" style="font-size: 4rem;"></i>
+        <h4 class="text-muted mt-3">No users found</h4>
+        <p class="text-muted">Add your first user to get started</p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" (click)="openAddModal()">
+          <i class="bi bi-plus-lg me-1"></i>Add First user
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-person-circle me-2"></i>{{isEditMode ? 'Edit' : 'Add'}} User
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form #userForm="ngForm" (ngSubmit)="saveUser(userForm)">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="userName" class="form-label">User Name</label>
+            <input type="text" class="form-control" id="userName" name="userName"
+              [(ngModel)]="currentUser.userName" required #userName="ngModel"
+              [class.is-invalid]="userName.invalid && userName.touched">
+            <div class="invalid-feedback" *ngIf="userName.invalid && userName.touched">
+              UserName is required
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="email" name="email"
+              [(ngModel)]="currentUser.email" required #email="ngModel"
+              [class.is-invalid]="email.invalid && email.touched">
+            <div class="invalid-feedback" *ngIf="email.invalid && email.touched">
+              Email is required
+            </div>
+          </div>
+          <div class="mb-3" *ngIf="!this.isEditMode">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" name="password"
+              [(ngModel)]="currentUser.password" required #password="ngModel"
+              [class.is-invalid]="password.invalid && password.touched">
+            <div class="invalid-feedback" *ngIf="password.invalid && password.touched">
+              Password is required
+            </div>
+          </div>
+
+          <div class="mb-3" [hidden]="(this.isEditMode && this.currentUser.userName === 'admin' 
+          && currentUser.role.toLowerCase() === 'admin')">
+            <label for="role" class="form-label">Role</label>
+            <select class="form-select" id="role" name="role" [(ngModel)]="currentUser.role" required 
+                    #role="ngModel" [class.is-invalid]="role.invalid && role.touched">
+              <option value="">Select Role</option>
+              <option *ngFor="let role of availableRoles" [value]="role">{{ role }}</option>
+            </select>
+            <div class="invalid-feedback" *ngIf="role.invalid && role.touched">
+              Role is required
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="userForm.invalid || saving">
+            <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+            <i class="bi bi-check-lg me-1"></i>
+            {{saving ? 'Saving...' : (isEditMode ? 'Update' : 'Save')}}

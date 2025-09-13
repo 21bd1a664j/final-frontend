@@ -1,0 +1,27 @@
+
+.table thead th {
+    background: linear-gradient(135deg, var(--gray-800), var(--gray-900));
+    color: white;
+    border: none;
+    font-weight: 600;
+    padding: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.875rem;
+    white-space: nowrap; /* Prevents text from wrapping */
+    position: relative; /* This will keep the arrow positioning stable */
+  }
+  
+  /* Add some margin to arrows to prevent them from crowding the text */
+  .table thead th i {
+    margin-left: 2px; /* Adds some space between the text and the arrows */
+  }
+  
+  /* Fix width for Action column and align buttons horizontally */
+.table th:nth-child(8), /* Target Action column header (8th column) */
+.table td:nth-child(8) { /* Target Action column data (8th column) */
+  width: 150px; /* You can adjust this value depending on how much space you need */
+  white-space: nowrap; /* Prevent wrapping */
+}
+
+/* Ensure buttons stay horizontally aligned and with margin */

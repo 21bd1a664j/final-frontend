@@ -1,0 +1,248 @@
+<div class="container mt-4 fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 [hidden]="!isAdmin"><i class="bi bi-geo-alt me-2"></i>Trip Management</h2>
+      <h2 [hidden]="isAdmin"><i class="bi bi-geo-alt me-2"></i>Trips</h2>
+      <div class="d-flex gap-2">
+        <button class="btn btn-success" (click)="exportToPDF()" [hidden]="!isAdmin">
+          <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export to PDF
+        </button>
+        <div class="mb-2">
+          <input type="text" [(ngModel)]="searchQuery" class="form-control" placeholder="Search trips"
+            (input)="onSearchChange()">
+        </div>
+        <button class="btn btn-danger" [hidden]="!isAdmin" (click)="deleteSelectedTrips()" [disabled]="!hasSelectedTrips()" *ngIf="isAdmin">
+          <i class="bi bi-trash me-1"></i>Delete Selected
+        </button>
+        <button class="btn btn-success" [hidden]="!isAdmin" data-bs-toggle="modal" data-bs-target="#tripModal" (click)="openAddModal()">
+          <i class="bi bi-plus-lg me-1"></i>Add Trip
+        </button>
+      </div>
+    </div>
+  
+    <div class="card mt-1">
+      <!-- <div class="card-body"> -->
+        <div *ngIf="loading" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <p class="mt-2">Loading trips...</p>
+        </div>
+  
+        <!-- <div *ngIf="!loading && trips.length > 0" class="table-responsive"> -->
+          <table *ngIf="!loading && trips.length > 0" class="table table-hover">
+            <thead>
+              <tr>
+                <th *ngIf="isAdmin">
+                  <input type="checkbox" (change)="toggleSelectAll($event)" [checked]="isAllSelected()" />
+                </th>
+                <th (click)="toggleSort('nameOfTrip')">
+                  Trip Name
+                  <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                             'text-primary': sortColumn === 'nameOfTrip' && sortDirection === 'asc',
+                             'text-white': sortColumn !== 'nameOfTrip' || sortDirection !== 'asc'
+                           }"></i>
+                  <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                             'text-primary': sortColumn === 'nameOfTrip' && sortDirection === 'desc',
+                             'text-white': sortColumn !== 'nameOfTrip' || sortDirection !== 'desc'
+                           }"></i>
+                </th>
+                
+                <th>Route</th>
+                <th (click)="toggleSort('durationOfTrip')">
+                  Duration
+                  <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                             'text-primary': sortColumn === 'durationOfTrip' && sortDirection === 'asc',
+                             'text-white': sortColumn !== 'durationOfTrip' || sortDirection !== 'asc'
+                           }"></i>
+                  <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                             'text-primary': sortColumn === 'durationOfTrip' && sortDirection === 'desc',
+                             'text-white': sortColumn !== 'durationOfTrip' || sortDirection !== 'desc'
+                           }"></i>
+                </th>
+                <th (click)="toggleSort('costOfTrip')">
+                  Cost
+                  <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                             'text-primary': sortColumn === 'costOfTrip' && sortDirection === 'asc',
+                             'text-white': sortColumn !== 'costOfTrip' || sortDirection !== 'asc'
+                           }"></i>
+                  <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                             'text-primary': sortColumn === 'costOfTrip' && sortDirection === 'desc',
+                             'text-white': sortColumn !== 'costOfTrip' || sortDirection !== 'desc'
+                           }"></i>
+                </th>
+                
+                <th [hidden]="!isAdmin">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let trip of pagedTrips">
+                <td *ngIf="isAdmin">
+                  <input type="checkbox" [(ngModel)]="trip.selected" (change)="onSelectionChange($event)" />
+                </td>
+                <td><strong>{{trip.nameOfTrip}}</strong></td>
+                <td>
+                  <i class="bi bi-geo-alt-fill text-success me-1"></i>{{trip.startingLocation}}
+                  <i class="bi bi-arrow-right mx-2"></i>
+                  <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{trip.destinationLocation}}
+                </td>
+                <td><span class="badge bg-info">{{trip.durationOfTrip}} hours</span></td>
+                <td><span class="badge bg-success">₹{{trip.costOfTrip}}</span></td>
+                <td *ngIf="isAdmin">
+                  <button class="btn btn-sm btn-outline-primary me-1" (click)="editTrip(trip)" data-bs-toggle="modal" data-bs-target="#tripModal">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" (click)="deleteTrip(trip.tripId)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        <!-- </div> -->
+  
+        <div *ngIf="!loading && trips.length === 0" class="text-center py-5">
+          <i class="bi bi-geo-alt text-muted" style="font-size: 4rem;"></i>
+          <h4 class="text-muted mt-3">No trips found</h4>
+          <p class="text-muted">Add your first trip to get started</p>
+          <button [hidden]="!isAdmin" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#tripModal" (click)="openAddModal()">
+            <i class="bi bi-plus-lg me-1"></i>Add First Trip
+          </button>
+        </div>
+
+        <nav aria-label="Page navigation">
+          <ul class="pagination justify-content-center">
+            <!-- Previous Button -->
+            <li class="page-item" [class.disabled]="currentPage === 1">
+              <a class="page-link" (click)="changePage(currentPage - 1)">Previous</a>
+            </li>
+  
+            <!-- Page Numbers -->
+            <li class="page-item" *ngFor="let page of pageNumbers" [class.active]="page === currentPage">
+              <a class="page-link" (click)="changePage(page)">{{ page }}</a>
+            </li>
+  
+            <!-- Next Button -->
+            <li class="page-item" [class.disabled]="currentPage === totalPages">
+              <a class="page-link" (click)="changePage(currentPage + 1)">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    <!-- </div> -->
+  </div>
+  
+  <!-- Trip Modal -->
+  <div class="modal fade" id="tripModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-geo-alt me-2"></i>{{isEditMode ? 'Edit' : 'Add'}} Trip
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form #tripForm="ngForm" (ngSubmit)="saveTrip(tripForm)">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="nameOfTrip" class="form-label">Trip Name</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                id="nameOfTrip"
+                name="nameOfTrip"
+                [(ngModel)]="currentTrip.nameOfTrip"
+                required
+                #nameOfTrip="ngModel"
+                [class.is-invalid]="nameOfTrip.invalid && nameOfTrip.touched">
+              <div class="invalid-feedback" *ngIf="nameOfTrip.invalid && nameOfTrip.touched">
+                Trip name is required
+              </div>
+            </div>
+  
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="startingLocation" class="form-label">Starting Location</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  id="startingLocation"
+                  name="startingLocation"
+                  [(ngModel)]="currentTrip.startingLocation"
+                  required
+                  #startingLocation="ngModel"
+                  [class.is-invalid]="startingLocation.invalid && startingLocation.touched">
+                <div class="invalid-feedback" *ngIf="startingLocation.invalid && startingLocation.touched">
+                  Starting location is required
+                </div>
+              </div>
+  
+              <div class="col-md-6 mb-3">
+                <label for="destinationLocation" class="form-label">Destination</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  id="destinationLocation"
+                  name="destinationLocation"
+                  [(ngModel)]="currentTrip.destinationLocation"
+                  required
+                  #destinationLocation="ngModel"
+                  [class.is-invalid]="destinationLocation.invalid && destinationLocation.touched">
+                <div class="invalid-feedback" *ngIf="destinationLocation.invalid && destinationLocation.touched">
+                  Destination is required
+                </div>
+              </div>
+            </div>
+  
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="durationOfTrip" class="form-label">Duration (hours)</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  id="durationOfTrip"
+                  name="durationOfTrip"
+                  [(ngModel)]="currentTrip.durationOfTrip"
+                  required
+                  min="1"
+                  max="48"
+                  #durationOfTrip="ngModel"
+                  [class.is-invalid]="durationOfTrip.invalid && durationOfTrip.touched">
+                <div class="invalid-feedback" *ngIf="durationOfTrip.invalid && durationOfTrip.touched">
+                  Valid duration (1-48 hours) is required
+                </div>
+              </div>
+  
+              <div class="col-md-6 mb-3">
+                <label for="costOfTrip" class="form-label">Cost (₹)</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  id="costOfTrip"
+                  name="costOfTrip"
+                  [(ngModel)]="currentTrip.costOfTrip"
+                  required
+                  min="1"
+                  step="0.01"
+                  #costOfTrip="ngModel"
+                  [class.is-invalid]="costOfTrip.invalid && costOfTrip.touched">
+                <div class="invalid-feedback" *ngIf="costOfTrip.invalid && costOfTrip.touched">
+                  Valid cost is required
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button 
+              type="submit" 
+              class="btn btn-success"
+              [disabled]="tripForm.invalid || saving">
+              <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+              <i class="bi bi-check-lg me-1"></i>
+              {{saving ? 'Saving...' : (isEditMode ? 'Update' : 'Save')}}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

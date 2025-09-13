@@ -1,0 +1,303 @@
+<div class="container mt-4 fade-in-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 [hidden]="!isAdmin" style="font-size: 20px;"><i class="bi bi-people me-2"></i>Trip Assignment Management</h2>
+      <h2 [hidden]="isAdmin"><i class="bi bi-people me-2"></i>Trip Assignment</h2>
+      
+      <div class="d-flex gap-2">
+        <button class="btn btn-success" [hidden]="!isAdmin" (click)="exportToPDF()">
+          <i class="bi bi-download me-1"></i> Export to PDF
+        </button>
+        <div class="mb-2">
+            <input type="text" [(ngModel)]="searchQuery" class="form-control" placeholder="Search trips"
+              (input)="onSearchChange()">
+          </div>
+          <button class="btn btn-danger" [hidden]="!isAdmin" (click)="deleteSelectedTripMasters()" [disabled]="!hasSelectedTripMasters()" *ngIf="isAdmin">
+            <i class="bi bi-trash me-1"></i>Delete Selected
+          </button>
+        <button class="btn btn-info" [hidden]="!isAdmin" data-bs-toggle="modal" data-bs-target="#tripMasterModal" (click)="openAddModal()">
+          <i class="bi bi-plus-lg me-1"></i>Add Assignment
+        </button>
+        
+      </div>
+    </div>
+  
+    <div class="card mt-1">
+      <!-- <div class="card-body"> -->
+        <div *ngIf="loading" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <p class="mt-2">Loading trip assignments...</p>
+        </div>
+  
+        <!-- <div *ngIf="!loading && tripMasters.length > 0" class="table-responsive"> -->
+          <table *ngIf="!loading && tripMasters.length > 0" class="table table-hover">
+            <thead>
+              <tr>
+                <th *ngIf="isAdmin">
+                    <input type="checkbox" (change)="toggleSelectAll($event)" [checked]="isAllSelected()" />
+                  </th>
+                
+                <th>Trip</th>
+                <th>Bus</th>
+                <th (click)="toggleSort('tripDate')">
+                    Date
+                    <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                               'text-primary': sortColumn === 'tripDate' && sortDirection === 'asc',
+                               'text-white': sortColumn !== 'tripDate' || sortDirection !== 'asc'
+                             }"></i>
+                    <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                               'text-primary': sortColumn === 'tripDate' && sortDirection === 'desc',
+                               'text-white': sortColumn !== 'tripDate' || sortDirection !== 'desc'
+                             }"></i>
+                  </th>
+                <th (click)="toggleSort('numberOfPassengers')">
+                    Passengers
+                    <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                               'text-primary': sortColumn === 'numberOfPassengers' && sortDirection === 'asc',
+                               'text-white': sortColumn !== 'numberOfPassengers' || sortDirection !== 'asc'
+                             }"></i>
+                    <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                               'text-primary': sortColumn === 'numberOfPassengers' && sortDirection === 'desc',
+                               'text-white': sortColumn !== 'numberOfPassengers' || sortDirection !== 'desc'
+                             }"></i>
+                  </th>
+                
+                  <th (click)="toggleSort('driverName')">
+                    Driver
+                    <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                               'text-primary': sortColumn === 'driverName' && sortDirection === 'asc',
+                               'text-white': sortColumn !== 'driverName' || sortDirection !== 'asc'
+                             }"></i>
+                    <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                               'text-primary': sortColumn === 'driverName' && sortDirection === 'desc',
+                               'text-white': sortColumn !== 'driverName' || sortDirection !== 'desc'
+                             }"></i>
+                  </th>
+                  <th (click)="toggleSort('conductorName')">
+                    Conductor
+                    <i class="bi ms-2 bi-arrow-up" [ngClass]="{
+                               'text-primary': sortColumn === 'conductorName' && sortDirection === 'asc',
+                               'text-white': sortColumn !== 'conductorName' || sortDirection !== 'asc'
+                             }"></i>
+                    <i class="bi ms-2 bi-arrow-down" [ngClass]="{
+                               'text-primary': sortColumn === 'conductorName' && sortDirection === 'desc',
+                               'text-white': sortColumn !== 'conductorName' || sortDirection !== 'desc'
+                             }"></i>
+                  </th>
+                  <th [hidden]="!isAdmin">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let tm of pagedTripMasters">
+                <td *ngIf="isAdmin">
+                    <input type="checkbox" [(ngModel)]="tm.selected" (change)="onSelectionChange($event)" />
+                  </td>
+                <td>
+                  <strong>{{tm.trip?.nameOfTrip || 'Unknown Trip'}}</strong><br>
+                  <small class="text-muted">{{tm.trip?.startingLocation}} → {{tm.trip?.destinationLocation}}</small>
+                </td>
+                <td>
+                  <strong>{{tm.bus?.registrationNumber || 'Unknown Bus'}}</strong><br>
+                  <small class="text-muted">{{tm.bus?.manufacturer}} ({{tm.bus?.capacity}} seats)</small>
+                </td>
+                <td><span class="badge bg-primary">{{formatDate(tm.tripDate)}}</span></td>
+                <td><span class="badge bg-success ">{{tm.numberOfPassengers}} members</span></td>
+                <td>{{tm.driverName}}</td>
+                <td>{{tm.conductorName}}</td>
+                <!-- <td *ngIf="isAdmin">
+                  <button class="btn btn-sm btn-outline-primary me-1" (click)="editTripMaster(tm)" data-bs-toggle="modal" data-bs-target="#tripMasterModal">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" (click)="deleteTripMaster(tm.tripMasterId)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td> -->
+                <td *ngIf="isAdmin" class="action-column">
+                  <div class="d-flex justify-content-start">
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="editTripMaster(tm)" data-bs-toggle="modal" data-bs-target="#tripMasterModal">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="deleteTripMaster(tm.tripMasterId)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+                
+                
+                
+              </tr>
+            </tbody>
+          </table>
+        <!-- </div> -->
+  
+        <div *ngIf="!loading && tripMasters.length === 0" class="text-center py-5">
+          <i class="bi bi-people text-muted" style="font-size: 4rem;"></i>
+          <h4 class="text-muted mt-3">No trip assignments found</h4>
+          <p class="text-muted">Create your first trip assignment</p>
+          <button [hidden]="!isAdmin" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#tripMasterModal" (click)="openAddModal()">
+            <i class="bi bi-plus-lg me-1"></i>Add First Assignment
+          </button>
+        </div>
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+              <!-- Previous Button -->
+              <li class="page-item" [class.disabled]="currentPage === 1">
+                <a class="page-link" (click)="changePage(currentPage - 1)">Previous</a>
+              </li>
+    
+              <!-- Page Numbers -->
+              <li class="page-item" *ngFor="let page of pageNumbers" [class.active]="page === currentPage">
+                <a class="page-link" (click)="changePage(page)">{{ page }}</a>
+              </li>
+    
+              <!-- Next Button -->
+              <li class="page-item" [class.disabled]="currentPage === totalPages">
+                <a class="page-link" (click)="changePage(currentPage + 1)">Next</a>
+              </li>
+            </ul>
+          </nav>
+      </div>
+    <!-- </div> -->
+  </div>
+  
+  <!-- Trip Master Modal -->
+  <div class="modal fade" id="tripMasterModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-people me-2"></i>{{isEditMode ? 'Edit' : 'Add'}} Trip Assignment
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form #tripMasterForm="ngForm" (ngSubmit)="saveTripMaster(tripMasterForm)">
+          <div class="modal-body">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="busId" class="form-label">Bus</label>
+                <select 
+                  class="form-select" 
+                  id="busId"
+                  name="busId"
+                  [(ngModel)]="currentTripMaster.busId"
+                  required
+                  #busId="ngModel"
+                  (change)="onBusChange($event)"
+                  [class.is-invalid]="busId.invalid && busId.touched">
+                  <option value="">Select Bus</option>
+                  <option *ngFor="let bus of buses" [value]="bus.busId">
+                    {{bus.registrationNumber}} - {{bus.manufacturer}}
+                  </option>
+                </select>
+                <div class="invalid-feedback" *ngIf="busId.invalid && busId.touched">
+                  Bus selection is required
+                </div>
+              </div>
+  
+              <div class="col-md-6 mb-3">
+                <label for="tripId" class="form-label">Trip</label>
+                <select 
+                  class="form-select" 
+                  id="tripId"
+                  name="tripId"
+                  [(ngModel)]="currentTripMaster.tripId"
+                  required
+                  #tripId="ngModel"
+                  [class.is-invalid]="tripId.invalid && tripId.touched">
+                  <option value="">Select Trip</option>
+                  <option *ngFor="let trip of trips" [value]="trip.tripId">
+                    {{trip.nameOfTrip}}
+                  </option>
+                </select>
+                <div class="invalid-feedback" *ngIf="tripId.invalid && tripId.touched">
+                  Trip selection is required
+                </div>
+              </div>
+            </div>
+  
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="tripDate" class="form-label">Trip Date</label>
+                <input 
+                  type="date" 
+                  class="form-control" 
+                  id="tripDate"
+                  name="tripDate"
+                  [(ngModel)]="currentTripMaster.tripDate"
+                  required
+                  #tripDate="ngModel"
+                  [class.is-invalid]="tripDate.invalid && tripDate.touched">
+                <div class="invalid-feedback" *ngIf="tripDate.invalid && tripDate.touched">
+                  Trip date is required
+                </div>
+              </div>
+  
+              <div class="col-md-6 mb-3">
+                <label for="numberOfPassengers" class="form-label">Number of Passengers</label>
+                <input 
+                  type="number" 
+                  class="form-control" 
+                  id="numberOfPassengers"
+                  name="numberOfPassengers"
+                  [(ngModel)]="currentTripMaster.numberOfPassengers"
+                  required
+                  min="1"
+                  max={{busCapacity}}
+                  #numberOfPassengers="ngModel"
+                  [class.is-invalid]="numberOfPassengers.invalid && numberOfPassengers.touched">
+                <div class="invalid-feedback" *ngIf="numberOfPassengers.invalid && numberOfPassengers.touched">
+                  Valid passenger count (1-{{busCapacity}}) is required
+                </div>
+              </div>
+            </div>
+  
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="driverName" class="form-label">Driver Name</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  id="driverName"
+                  name="driverName"
+                  [(ngModel)]="currentTripMaster.driverName"
+                  required
+                  #driverName="ngModel"
+                  [class.is-invalid]="driverName.invalid && driverName.touched">
+                <div class="invalid-feedback" *ngIf="driverName.invalid && driverName.touched">
+                  Driver name is required
+                </div>
+              </div>
+  
+              <div class="col-md-6 mb-3">
+                <label for="conductorName" class="form-label">Conductor Name</label>
+                <input 
+                  type="text" 
+                  class="form-control" 
+                  id="conductorName"
+                  name="conductorName"
+                  [(ngModel)]="currentTripMaster.conductorName"
+                  required
+                  #conductorName="ngModel"
+                  [class.is-invalid]="conductorName.invalid && conductorName.touched">
+                <div class="invalid-feedback" *ngIf="conductorName.invalid && conductorName.touched">
+                  Conductor name is required
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button 
+              type="submit" 
+              class="btn btn-info"
+              [disabled]="tripMasterForm.invalid || saving">
+              <span *ngIf="saving" class="spinner-border spinner-border-sm me-2"></span>
+              <i class="bi bi-check-lg me-1"></i>
+              {{saving ? 'Saving...' : (isEditMode ? 'Update' : 'Save')}}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

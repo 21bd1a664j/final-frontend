@@ -1,0 +1,85 @@
+<div class="container">
+    <div class="row">
+      <div class="col-xlg-8 mx-auto">
+        <div class="text-center mb-5">
+          <h1 class="display-4 fw-bold text-primary">
+            <i class="fas fa-bus me-3"></i>
+            Tour Management System
+          </h1>
+          <p class="lead text-muted">
+            Streamline your bus tour operations with our comprehensive management platform
+          </p>
+        </div>
+
+        <div class="row g-4 mb-5">
+          <div class="col-md-4">
+            <div class="card h-100 text-center">
+              <div class="card-body">
+                <i class="fas fa-bus fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Bus Management</h5>
+                <p class="card-text">Manage your fleet with detailed bus information and tracking.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card h-100 text-center">
+              <div class="card-body">
+                <i class="fas fa-route fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Trip Planning</h5>
+                <p class="card-text">Plan and organize trips with comprehensive route management.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card h-100 text-center">
+              <div class="card-body">
+                <i class="fas fa-users fa-3x text-info mb-3"></i>
+                <h5 class="card-title">Crew Management</h5>
+                <p class="card-text">Assign drivers and conductors to trips efficiently.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" *ngIf="!currentUser">
+        
+          <div class="card-body text-center">
+            <h5 class="card-title">Get Started</h5>
+            <p class="card-text">Join our platform to manage your tour operations efficiently.</p>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+              <a routerLink="register" class="btn btn-primary btn-lg me-md-2">
+                <i class="fas fa-user-plus me-2"></i>Register
+              </a>
+              <a routerLink="login" class="btn btn-outline-primary btn-lg">
+                <i class="fas fa-sign-in-alt me-2"></i>Login
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" *ngIf="currentUser && isAdmin">
+          <div class="card-body text-center">
+            <h5 class="card-title">Welcome back,{{currentUser.UserName}}</h5>
+            <p class="card-text">Access your administrative dashboard to manage the system.</p>
+            
+            <a routerLink="/dashboard" class="btn btn-primary btn-lg">
+              <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+            </a>
+          </div>
+        </div>
+
+        <div class="card" *ngIf="currentUser && !isAdmin">
+          <div class="card-body text-center">
+            <h5 class="card-title">Welcome, {{currentUser.UserName}}!</h5>
+            <p class="card-text">You are logged in as a regular user.</p>
+            <p class="text-muted">Contact an administrator for additional access permissions.</p>
+            <!-- <a (click)="requestAdmin()" class="btn btn-primary btn-lg">
+              <i class="fas fa-tachometer-alt me-2"></i>Request to be Admin
+            </a> -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
